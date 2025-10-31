@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Send GPS to Firebase</title>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js"></script>
+</head>
+<body>
+  <h2>Sending GPS Coordinates to Firebase...</h2>
+  <p id="status">Status: Waiting...</p>
+
+  <script>
+    // ======== 1. Firebase Config ========
+    const firebaseConfig = {
+
+  apiKey: "AIzaSyAfAtoqkdsDcJ3eQn7eukSfeT44-yKDWAM",
+
+  authDomain: "esp32-led-control-8883a.firebaseapp.com",
+
+  databaseURL: "https://esp32-led-control-8883a-default-rtdb.europe-west1.firebasedatabase.app",
+
+  projectId: "esp32-led-control-8883a",
+
+  storageBucket: "esp32-led-control-8883a.firebasestorage.app",
+
+  messagingSenderId: "96804952665",
+
+  appId: "1:96804952665:web:0184ba2cbdfc79c33aef48"
+
+};
+
+
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const statusEl = document.getElementById("status");
+
+    // ======== 2. Send GPS Function ========
+    function sendGPS(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      console.log("Trying to send GPS:", lat, lon);
+      statusEl.innerText = `Status: Sending GPS -> Lat: ${lat}, Lon: ${lon}`;
+
+      db.ref('/').update({
+        latitude: lat,
+        longitude: lon
+      }).then(() => {
+        console.log("Successfully updated Firebase!");
+        statusEl.innerText = `Status: Successfully sent GPS -> Lat: ${lat}, Lon: ${lon}`;
+      }).catch((err) => {
+        console.error("Error updating Firebase:", err);
+        statusEl.innerText = `Status: ERROR sending GPS -> ${err}`;
+      });
+    }
+
+    // ======== 3. Error Handling ========
+    function gpsError(err) {
+      console.error("Error getting location:", err);
+      statusEl.innerText = `Status: ERROR getting GPS -> ${err.message}`;
+    }
+
+    // ======== 4. Check Geolocation Support ========
+    if (!navigator.geolocation) {
+      console.error("Geolocation is not supported by this browser.");
+      statusEl.innerText = "Status: ERROR -> Geolocation not supported";
+    } else {
+      statusEl.innerText = "Status: Waiting for GPS permission...";
+      // Get GPS every 5 seconds
+      setInterval(() => {
+        navigator.geolocation.getCurrentPosition(sendGPS, gpsError);
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
+
